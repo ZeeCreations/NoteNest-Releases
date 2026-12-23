@@ -31,10 +31,11 @@ jobs:
       - name: Build, start it once, and stop it cleanly
         run: |
           docker build -t "$IMAGE:${TAG#v}" --label "org.opencontainers.image.version=${TAG#v}" server
-          mkdir -p v d; docker run -d --name t -p 8787:8787 -v "$PWD/v:/vault" -v "$PWD/d:/data" "$IMAGE:${TAG#v}"
+          # The two folders do not exist yet, so Docker makes them, as on a new Unraid install.
+          docker run -d --name notenest-check -p 8787:8787 -v "$PWD/v:/vault" -v "$PWD/d:/data" "$IMAGE:${TAG#v}"
           for i in $(seq 20); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
-          curl -fsS http://127.0.0.1:8787/api/health | jq -e --arg v "${TAG#v}" '.ok and .version == $v'
-          docker stop -t 30 t; [ "$(docker inspect t --format '{{.State.ExitCode}}')" = 0 ]; docker logs t | grep -q "Closed cleanly"
+          curl -fsS http://127.0.0.1:8787/api/health | jq -e --arg v "${TAG#v}" '.ok and .version == $v' || { docker logs notenest-check; exit 1; }
+          docker stop -t 30 notenest-check; [ "$(docker inspect notenest-check --format '{{.State.ExitCode}}')" = 0 ]; docker logs notenest-check | grep -q "Closed cleanly"
       - name: Publish
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
