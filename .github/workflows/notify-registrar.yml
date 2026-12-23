@@ -1,0 +1,15 @@
+# When a NoteNest release becomes public, tell the Registrar, which registers it everywhere and reads it back.
+name: Notify the Registrar
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  notify:
+    if: startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease
+    uses: ZeeCreations/shared-workflows/.github/workflows/notify-registrar.yml@main
+    with:
+      app: notenest
+      tag: ${{ github.event.release.tag_name }}
+    secrets: inherit

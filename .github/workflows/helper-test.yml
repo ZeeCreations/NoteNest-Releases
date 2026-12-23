@@ -1,0 +1,25 @@
+# After a release: install it on a throwaway Windows machine and prove the update helper, revoke and uninstall.
+# These need administrator rights, which the runners that build NoteNest do not have.
+name: Update helper test
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Release tag, such as v0.1.0", required: true, type: string }
+permissions:
+  contents: read
+jobs:
+  helper:
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: { run: { shell: bash } }
+    env: { TAG: "${{ inputs.tag || github.event.release.tag_name }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "NoteNest-${TAG#v}-win-x64.exe"
+      - run: node tests/helper.mjs "${TAG#v}" "NoteNest-${TAG#v}-win-x64.exe"
