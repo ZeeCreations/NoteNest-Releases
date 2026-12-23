@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>NoteNest</Name>
+  <Repository>ghcr.io/zeecreations/notenest:latest</Repository>
+  <Registry>https://github.com/ZeeCreations/NoteNest-Releases/pkgs/container/notenest</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Project>https://github.com/ZeeCreations/NoteNest-Releases</Project>
+  <Overview>Your markdown notes, on your server. Notes are plain .md files in one folder. The first start writes a setup code to the log. Open NoteNest through its Tailscale https address; plain http only answers a health check.</Overview>
+  <Category>Productivity: Cloud:</Category>
+  <WebUI>http://[IP]:[PORT:8787]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/ZeeCreations/NoteNest-Releases/main/icon.png</Icon>
+  <ExtraParams>--restart=unless-stopped --stop-timeout=30</ExtraParams>
+  <Config Name="Port" Target="8787" Default="8787" Mode="tcp" Description="Tailscale Serve points here" Type="Port" Display="always" Required="true" Mask="false">8787</Config>
+  <Config Name="Notes" Target="/vault" Default="/mnt/user/notes" Mode="rw" Description="The folder with your notes" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/notes</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/cache/appdata/notenest" Mode="rw" Description="Databases. Use the cache pool path (/mnt/cache/...), not /mnt/user/..." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/notenest</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Description="Owner of the files" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Description="Group of the files" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>
