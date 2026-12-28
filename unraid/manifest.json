@@ -1,0 +1,37 @@
+{
+  "schema": "zee-stack/1",
+  "project": "notenest",
+  "image": "ghcr.io/zeecreations/notenest@sha256:1a9fc2a67bd1274a2b5274d16269936ae440f67d7534e823fc0f94013658d7b8",
+  "container": "notenest",
+  "ports": [
+    {
+      "host_ip": "127.0.0.1",
+      "published": 8787,
+      "target": 8787
+    }
+  ],
+  "appdata": "/mnt/cache/appdata/notenest",
+  "shares": [
+    "/mnt/user/notes"
+  ],
+  "env": {
+    "NOTENEST_DATA": "/config",
+    "NOTENEST_VAULT": "/data"
+  },
+  "health": {
+    "url": "http://127.0.0.1:8787/api/health"
+  },
+  "limits": {
+    "mem": "512m"
+  },
+  "restart": "unless-stopped",
+  "backup": {
+    "paths": [
+      "/mnt/cache/appdata/notenest"
+    ]
+  },
+  "unraid": {
+    "icon": "https://raw.githubusercontent.com/ZeeCreations/NoteNest-Releases/main/icon.png",
+    "shell": "sh"
+  }
+}
