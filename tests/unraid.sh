@@ -53,12 +53,14 @@ title: Sample
 ---
 A sample note.' > /mnt/user/notes/Sample.md
 node -e 'for (let i = 0; i < 5000; i++) require("fs").writeFileSync(`/mnt/user/notes/Old ${i}.md`, `Sample ${i}\n\n` + "Words to index. ".repeat(100))'; chown -R 99:100 /mnt/user/notes
-for _ in $(seq 60); do api "$A/api/notes" | grep -q Sample && break; sleep 1; done; api "$A/api/notes" | grep -q Sample || fail "the note did not show up"
+has() { api "$A/api/titles?q=$1" | grep -q "\"title\":\"$2\""; }
+both() { has Sample Sample && has Old%204999 'Old 4999'; }
+for _ in $(seq 90); do both && break; sleep 1; done; both || fail "the notes did not all show up"
 head -c 100000000 /dev/urandom > "$W/big.bin"; H=$(sha256sum "$W/big.bin" | cut -d' ' -f1)
-api -X PUT -T "$W/big.bin" "$A/api/attachments/$H?ext=bin" > /dev/null; echo "ok  a note and a 100 MB file are in, using $(docker stats --no-stream --format '{{.MemUsage}}' notenest)"
+api -X PUT -T "$W/big.bin" "$A/api/attachments/$H?ext=bin" > /dev/null; echo "ok  5,001 notes and a 100 MB file are in; the most memory used at once, file cache included: $(($(cat "/sys/fs/cgroup/system.slice/docker-$(docker inspect notenest --format '{{.Id}}').scope/memory.peak") >> 20)) of 512 MB; now $(docker stats --no-stream --format '{{.MemUsage}}' notenest)"
 F=/mnt/cache/appdata/.stacks/notenest/compose.yaml; docker compose -f "$F" down -t 30 2> /dev/null; docker compose -f "$F" up -d --wait 2> /dev/null
-api "$A/api/notes" | grep -q Sample || fail "the note or the sign-in is gone"
-[ "$(api "$A/api/attachments/$H?ext=bin" | sha256sum | cut -d' ' -f1)" = "$H" ] || fail "the file changed"; echo "ok  the sign-in, the note and the file are still there with a new container"
+both || fail "the notes or the sign-in are gone"
+[ "$(api "$A/api/attachments/$H?ext=bin" | sha256sum | cut -d' ' -f1)" = "$H" ] || fail "the file changed"; echo "ok  the sign-in, the notes and the file are still there with a new container"
 IP=$(hostname -I | cut -d' ' -f1); ! curl -sS --max-time 5 -H 'x-forwarded-proto: https' "http://$IP:8787/api/health" 2> /dev/null || fail "reachable at $IP"; echo "ok  nothing answers at the machine's network address"
 [ "$(docker inspect notenest --format '{{.State.OOMKilled}} {{.RestartCount}}')" = "false 0" ] || fail "it ran out of memory or restarted"
 
@@ -66,7 +68,7 @@ echo "--- the same data with the manifest's settings, as the Unraid Ops Broker l
 docker compose -f "$F" down -t 30 2> /dev/null
 mapfile -t R < <(node -e 'const m = JSON.parse(require("fs").readFileSync("unraid/manifest.json")); console.log(["--name", m.container, "--memory", m.limits.mem, ...m.ports.flatMap((p) => ["-p", `${p.host_ip}:${p.published}:${p.target}`]), "-v", `${m.appdata}:/config`, "-v", `${m.shares[0]}:/data`, ...Object.entries(m.env).flatMap(([k, v]) => ["-e", `${k}=${v}`]), m.image].join("\n"))')
 healthy() { for _ in $(seq 60); do [ "$(docker inspect notenest --format '{{.State.Health.Status}}')" = healthy ] && return; sleep 1; done; fail "the manifest's container is not healthy"; }
-docker run -d "${R[@]}" > /dev/null; healthy; api "$A/api/notes" | grep -q "$A\|title" || fail "the manifest's container does not have the notes"
+docker run -d "${R[@]}" > /dev/null; healthy; both || fail "the manifest's container does not have the notes"
 [ "$(docker inspect notenest --format '{{.State.OOMKilled}}')" = false ] || fail "out of memory"; docker stop -t 30 notenest > /dev/null; docker logs notenest | grep -q "Closed cleanly" || fail "it did not close cleanly"; docker rm -v notenest > /dev/null
 mkdir -p "$W/empty/config" "$W/empty/notes"; docker run -d "${R[@]//\/mnt\/cache\/appdata\/notenest:/$W/empty/config:}" > /dev/null 2>&1 || fail "it did not start with a folder made by root"; healthy; docker rm -fv notenest > /dev/null
 echo "ok  the manifest's settings work, with existing data and with a new folder made by root"
