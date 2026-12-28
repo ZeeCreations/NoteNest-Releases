@@ -15,6 +15,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs: { digest: "${{ steps.publish.outputs.digest }}" }
     env:
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
       IMAGE: ghcr.io/zeecreations/notenest
@@ -37,12 +38,39 @@ jobs:
           curl -fsS http://127.0.0.1:8787/api/health | jq -e --arg v "${TAG#v}" '.ok and .version == $v' || { docker logs notenest-check; exit 1; }
           docker stop -t 30 notenest-check; [ "$(docker inspect notenest-check --format '{{.State.ExitCode}}')" = 0 ]; docker logs notenest-check | grep -q "Closed cleanly"
       - name: Publish
+        id: publish
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:${TAG#v}"
           docker tag "$IMAGE:${TAG#v}" "$IMAGE:latest"; docker push "$IMAGE:latest"; docker logout ghcr.io
+          echo "digest=$(docker buildx imagetools inspect "$IMAGE:${TAG#v}" --format '{{json .Manifest.Digest}}' | tr -d '"')" >> "$GITHUB_OUTPUT"
       - name: Read it back without signing in
         run: |
           T=$(curl -fsS "https://ghcr.io/token?scope=repository:zeecreations/notenest:pull" | jq -r .token || true)
           if curl -fsS -o /dev/null -H "Authorization: Bearer $T" -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json" "https://ghcr.io/v2/zeecreations/notenest/manifests/${TAG#v}"; then echo "::notice::$IMAGE:${TAG#v} can be pulled by anyone"; else echo "::error::The image is there but private. Open https://github.com/orgs/ZeeCreations/packages/container/notenest/settings, Change visibility, Public."; exit 1; fi
+  # The Unraid files name one exact image. This points them at the new one, only after the whole install sheet has passed with it.
+  # It installs nothing: a server gets the new version when its owner approves that.
+  pin:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }
+      - run: |
+          HAVE=$(jq -r .version unraid/manifest.json)
+          [ "$(printf '%s\n' "$HAVE" "${TAG#v}" | sort -V | tail -1)" = "${TAG#v}" ] || { echo "::notice::the files already name $HAVE, which is newer"; exit 0; }
+          ./unraid/pin.sh "${TAG#v}" "$DIGEST"
+      - run: ./tests/unraid.sh
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git diff --quiet && { echo "already names this image"; exit 0; }
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "Unraid files: NoteNest ${TAG#v}"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:main

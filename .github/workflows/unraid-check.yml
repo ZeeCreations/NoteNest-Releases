@@ -1,0 +1,15 @@
+# Runs the Unraid install sheet, block by block, on a throwaway machine. Touches no real server.
+name: Unraid install check
+on:
+  pull_request:
+    paths: [unraid/**, notenest-unraid.xml, tests/unraid.sh, tests/tailscale-stand-in.mjs, .github/workflows/unraid-check.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sheet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tests/unraid.sh
