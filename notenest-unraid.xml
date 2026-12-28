@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>NoteNest</Name>
-  <Repository>ghcr.io/zeecreations/notenest@sha256:1a9fc2a67bd1274a2b5274d16269936ae440f67d7534e823fc0f94013658d7b8</Repository>
+  <Repository>ghcr.io/zeecreations/notenest@sha256:5c61ef4ce8c23ad506de3d293c76802af9022ba4ebdf7883ab08ee1869a1f9b6</Repository>
   <Registry>https://github.com/ZeeCreations/NoteNest-Releases/pkgs/container/notenest</Registry>
   <Network>bridge</Network>
   <Privileged>false</Privileged>
