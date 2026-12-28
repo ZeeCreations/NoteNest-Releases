@@ -4,7 +4,7 @@
 # Never run this on a real Unraid server: it makes and removes /mnt/cache and /mnt/user.
 set -euo pipefail
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo "only for a GitHub test machine"; exit 1; }
-[ "$(id -u)" = 0 ] || exec sudo -E "PATH=$PATH" "$0" "$@"
+[ "$(id -u)" = 0 ] || exec sudo env "PATH=$PATH" GITHUB_ACTIONS=true "$0" "$@"
 cd "$(dirname "$0")/.."; ROOT=$PWD W=$(mktemp -d); export DOCKER_CONFIG="${DOCKER_CONFIG:-$W/docker}" STANDIN="$W/ts"; mkdir -p "$STANDIN" "$W/bin"
 mkdir -p "$W/docker"; [ ! -d /home/runner/.docker/cli-plugins ] || cp -r /home/runner/.docker/cli-plugins "$W/docker/"
 fail() { echo "::error::$*"; docker logs notenest 2>&1 | grep -v 'Setup code' | tail -20 || true; exit 1; }
