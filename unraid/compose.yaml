@@ -1,9 +1,9 @@
-# NoteNest 0.1.1. Same settings as manifest.json; tests/unraid.sh compares the two.
+# NoteNest 0.1.1. For an install with INSTALL.md. manifest.json asks the Unraid Ops Broker for the same thing.
 name: notenest
 services:
   notenest:
     image: ghcr.io/zeecreations/notenest@sha256:1a9fc2a67bd1274a2b5274d16269936ae440f67d7534e823fc0f94013658d7b8
-    container_name: NoteNest
+    container_name: notenest
     user: "99:100"
     ports:
       - "127.0.0.1:8787:8787"
@@ -14,7 +14,7 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 1g
+    mem_limit: 512m
     cpus: 2
     pids_limit: 256
     restart: unless-stopped

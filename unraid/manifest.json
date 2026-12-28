@@ -1,28 +1,37 @@
 {
-  "manifest": 1,
+  "schema": "zee-stack/1",
   "project": "notenest",
-  "version": "0.1.1",
   "image": "ghcr.io/zeecreations/notenest@sha256:1a9fc2a67bd1274a2b5274d16269936ae440f67d7534e823fc0f94013658d7b8",
-  "platform": "linux/amd64",
-  "user": "99:100",
-  "ports": [{ "host": "127.0.0.1", "port": 8787, "container": 8787, "protocol": "tcp" }],
-  "appdata": "/mnt/cache/appdata/notenest",
-  "folders": [
-    { "host": "/mnt/cache/appdata/notenest", "container": "/data", "access": "rw", "owner": "99:100", "mode": "0700", "what": "Databases, history and sign-ins" },
-    { "host": "/mnt/user/notes", "container": "/vault", "access": "rw", "owner": "99:100", "mode": "0775", "what": "The notes, as plain .md files" }
+  "container": "notenest",
+  "ports": [
+    {
+      "host_ip": "127.0.0.1",
+      "published": 8787,
+      "target": 8787
+    }
   ],
-  "network": {
-    "lan": false,
-    "tailscaleServe": { "https": 8443, "to": "http://127.0.0.1:8787" },
-    "outbound": "Only api.notion.com, and only after Notion is connected in Settings"
+  "appdata": "/mnt/cache/appdata/notenest",
+  "shares": [
+    "/mnt/user/notes"
+  ],
+  "env": {
+    "NOTENEST_DATA": "/config",
+    "NOTENEST_VAULT": "/data"
   },
-  "environment": [],
-  "secrets": [],
-  "health": { "url": "http://127.0.0.1:8787/api/health", "expect": { "ok": true, "app": "NoteNest", "version": "0.1.1" }, "withinSeconds": 60 },
-  "limits": { "memory": "1g", "cpus": 2, "pids": 256 },
+  "health": {
+    "url": "http://127.0.0.1:8787/api/health"
+  },
+  "limits": {
+    "mem": "512m"
+  },
   "restart": "unless-stopped",
-  "stopGraceSeconds": 30,
-  "setupCode": { "file": "/mnt/cache/appdata/notenest/setup-token.txt", "rule": "Show it to the owner only. Never log it, send it or put it in a chat. NoteNest deletes it once it is used." },
-  "backup": { "scope": ["/mnt/cache/appdata/notenest", "/mnt/user/notes"], "how": "Stop the container first, then copy" },
-  "rollback": { "image": null, "note": "First install, so undo removes the container and keeps every file" }
+  "backup": {
+    "paths": [
+      "/mnt/cache/appdata/notenest"
+    ]
+  },
+  "unraid": {
+    "icon": "https://raw.githubusercontent.com/ZeeCreations/NoteNest-Releases/main/icon.png",
+    "shell": "sh"
+  }
 }
