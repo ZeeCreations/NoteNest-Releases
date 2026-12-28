@@ -1,0 +1,27 @@
+# Read-only: downloads the public server image without signing in and checks that it holds the release's files and nothing else.
+name: Server image check
+on:
+  workflow_run:
+    workflows: [Server image]
+    types: [completed]
+  pull_request:
+    paths: [tests/image.sh, .github/workflows/image-check.yml]
+  workflow_dispatch:
+    inputs:
+      versions: { description: "Versions, such as 0.1.0 0.1.1. Blank = the newest release", type: string, default: "" }
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          VERSIONS: ${{ inputs.versions }}
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$VERSIONS" ]; then VERSIONS=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' | tr -d v); fi
+          if [ "$EVENT" = pull_request ]; then VERSIONS="0.1.0 0.1.1"; fi
+          for V in $VERSIONS; do [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad version"; exit 1; }; echo "=== $V"; env -u GH_TOKEN ./tests/image.sh "$V"; done
