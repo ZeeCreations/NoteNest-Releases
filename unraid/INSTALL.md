@@ -10,7 +10,7 @@ The owner approves the install before step 2. Step 1 changes nothing.
 | Can write to | `/mnt/cache/appdata/notenest` (databases) and `/mnt/user/notes` (the notes). Nothing else |
 | Reachable from | Your Tailscale devices, at `https://<server name>:8443`. Not from the home network or the internet |
 | Runs as | `nobody:users` (99:100), no extra rights, read-only program files, at most 512 MB of memory and 2 processor cores |
-| Goes out to | Nothing, until Notion is connected in Settings. Then `api.notion.com` only |
+| Goes out to | Nothing, until Notion is connected in Settings. Then `api.notion.com` only, or your own Web AI Hub if you use that |
 
 ## Needs the owner
 
@@ -57,6 +57,16 @@ docker compose -f /mnt/cache/appdata/.stacks/notenest/compose.yaml up -d --wait 
 tailscale serve --bg --https=8443 http://127.0.0.1:8787 > /dev/null || { echo "STOP: Tailscale did not accept the address. Run Undo"; exit 1; }
 echo "ok  installed"
 ```
+
+### Only with Web AI Hub
+
+From NoteNest 0.1.3, the copy of your notes in Notion can go through your own Web AI Hub (1.10.0 or newer), which holds the Notion key. Before step 2, make the folder `/mnt/cache/appdata/.stacks/notenest` and put the hub's address in a file named `.env` there. Several addresses go with commas; the first that answers is used. The address must work from inside a container, so not `localhost`.
+
+```
+NOTENEST_HUB=http://<hub address>:47920
+```
+
+Then the owner opens Settings, Notion mirror in NoteNest, chooses "Use the hub" and approves NoteNest in the hub. Without this file, the Notion copy works with the owner's own integration token.
 
 ## 3. Check that it works and keeps its data
 
@@ -107,7 +117,7 @@ The server on Unraid never updates itself. A new version is a new image in `mani
 
 ## Through the Unraid Ops Broker
 
-[manifest.json](manifest.json) is the same install in the broker's own format (`zee-stack/1`). It uses the same image, port and two folders, so either way finds the same data. The broker writes its own Compose file; don't use both at once. The format cannot express four things, which the installer or its owner must arrange:
+[manifest.json](manifest.json) is the same install in the broker's own format (`zee-stack/1`). It uses the same image, port and two folders, so either way finds the same data. The broker writes its own Compose file; don't use both at once. For Web AI Hub, add `NOTENEST_HUB` to `env`. The format cannot express four things, which the installer or its owner must arrange:
 
 1. The Tailscale address: `tailscale serve --bg --https=8443 http://127.0.0.1:8787`. Without it nobody can sign in.
 2. The setup code, shown to the owner only, as in step 4.

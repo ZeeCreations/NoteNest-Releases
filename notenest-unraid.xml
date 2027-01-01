@@ -14,4 +14,5 @@
   <Config Name="Data" Target="/data" Default="/mnt/cache/appdata/notenest" Mode="rw" Description="Databases. Use the cache pool path (/mnt/cache/...), not /mnt/user/..." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/notenest</Config>
   <Config Name="PUID" Target="PUID" Default="99" Description="Owner of the files" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Description="Group of the files" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="Web AI Hub" Target="NOTENEST_HUB" Default="" Description="Only if you have Web AI Hub: its address, for the Notion copy. Leave empty otherwise" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 </Container>
