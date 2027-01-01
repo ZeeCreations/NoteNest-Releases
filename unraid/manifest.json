@@ -1,7 +1,7 @@
 {
   "schema": "zee-stack/1",
   "project": "notenest",
-  "image": "ghcr.io/zeecreations/notenest@sha256:5c61ef4ce8c23ad506de3d293c76802af9022ba4ebdf7883ab08ee1869a1f9b6",
+  "image": "ghcr.io/zeecreations/notenest@sha256:20dc04cbc4a019a43b7be91ea28fc4c106d7884006d04ecb188a2780a6fc7df5",
   "container": "notenest",
   "ports": [
     {
